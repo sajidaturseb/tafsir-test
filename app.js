@@ -1,8 +1,8 @@
 (() => {
   'use strict';
 
-  const russianSurahs = new Set(['fatiha', 'nas', 'ikhlas', 'falaq']);
-  const isRussianLesson = russianSurahs.has(document.body.dataset.sura) && new URLSearchParams(location.search).get('lang') === 'ru';
+  const russianSurahs = new Set(['fatiha', 'nas', 'falaq', 'ikhlas', 'masad', 'nasr', 'kafirun', 'kawthar', 'maun', 'quraysh', 'fil', 'humaza', 'asr', 'takathur', 'qaria', 'adiyat', 'zalzala', 'bayyina', 'qadr', 'alaq', 'tin', 'sharh', 'duha', 'layl', 'shams', 'balad', 'fajr', 'ghashiya', 'ala', 'tariq', 'buruj', 'inshiqaq', 'mutaffifin', 'infitar', 'takwir', 'abasa', 'naziat', 'naba']);
+  const isRussianLesson = (!document.body.dataset.sura || russianSurahs.has(document.body.dataset.sura)) && new URLSearchParams(location.search).get('lang') === 'ru';
   const tr = (tt, ru) => isRussianLesson ? ru : tt;
   const surahs = Array.isArray(window.SURAH_DATA)
     ? [...window.SURAH_DATA].sort((a, b) => a.order - b.order) : [];
@@ -11,8 +11,42 @@
     for (const [slug, data] of Object.entries({
       fatiha: window.FATIHA_RU_DATA,
       nas: window.NAS_RU_DATA,
+      falaq: window.FALAQ_RU_DATA,
       ikhlas: window.IKHLAS_RU_DATA,
-      falaq: window.FALAQ_RU_DATA
+      masad: window.MASAD_RU_DATA,
+      nasr: window.NASR_RU_DATA,
+      kafirun: window.KAFIRUN_RU_DATA,
+      kawthar: window.KAWTHAR_RU_DATA,
+      maun: window.MAUN_RU_DATA,
+      quraysh: window.QURAYSH_RU_DATA,
+      fil: window.FIL_RU_DATA,
+      humaza: window.HUMAZA_RU_DATA,
+      asr: window.ASR_RU_DATA,
+      takathur: window.TAKATHUR_RU_DATA,
+      qaria: window.QARIA_RU_DATA,
+      adiyat: window.ADIYAT_RU_DATA,
+      zalzala: window.ZALZALA_RU_DATA,
+      bayyina: window.BAYYINA_RU_DATA,
+      qadr: window.QADR_RU_DATA,
+      alaq: window.ALAQ_RU_DATA,
+      tin: window.TIN_RU_DATA,
+      sharh: window.SHARH_RU_DATA,
+      duha: window.DUHA_RU_DATA,
+      layl: window.LAYL_RU_DATA,
+      shams: window.SHAMS_RU_DATA,
+      balad: window.BALAD_RU_DATA,
+      fajr: window.FAJR_RU_DATA,
+      ghashiya: window.GHASHIYA_RU_DATA,
+      ala: window.ALA_RU_DATA,
+      tariq: window.TARIQ_RU_DATA,
+      buruj: window.BURUJ_RU_DATA,
+      inshiqaq: window.INSHIQAQ_RU_DATA,
+      mutaffifin: window.MUTAFFIFIN_RU_DATA,
+      infitar: window.INFITAR_RU_DATA,
+      takwir: window.TAKWIR_RU_DATA,
+      abasa: window.ABASA_RU_DATA,
+      naziat: window.NAZIAT_RU_DATA,
+      naba: window.NABA_RU_DATA
     })) {
       const item = surahs.find(candidate => candidate.slug === slug);
       if (item && data) Object.assign(item, data);
@@ -129,6 +163,23 @@
   const resultsEndpoint = 'https://kxwhwmxzmtvueksyayvz.supabase.co/functions/v1/submit-tafsir-quiz';
 
   const $ = id => document.getElementById(id);
+  if (!document.body.dataset.sura || russianSurahs.has(document.body.dataset.sura)) {
+    const nav = document.createElement('nav');
+    nav.setAttribute('aria-label', 'Язык урока');
+    nav.style.cssText = 'display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px;background:#fff8e8;border:1px solid #e4cb91;border-radius:12px;margin:12px auto;max-width:1180px';
+    for (const [lang, label] of [['tt', 'Татарча'], ['ru', 'Русский']]) {
+      const link = document.createElement('a');
+      const url = new URL(location.href);
+      if (lang === 'ru') url.searchParams.set('lang', 'ru'); else url.searchParams.delete('lang');
+      link.href = url.toString();
+      link.textContent = label;
+      link.style.cssText = 'display:inline-block;padding:8px 16px;border-radius:9px;color:#17332d;font-weight:800;text-decoration:none;background:' + ((lang === 'ru') === isRussianLesson ? '#edc768' : 'white');
+      if ((lang === 'ru') === isRussianLesson) link.setAttribute('aria-current', 'page');
+      nav.append(link);
+    }
+    document.querySelector('.topbar')?.after(nav);
+  }
+  if (isRussianLesson) document.documentElement.lang = 'ru';
   function fillGroupSelect(id, placeholder) {
     const select = $(id);
     select.add(new Option(placeholder, ''));
@@ -213,7 +264,9 @@
     if (!file) return;
     host.textContent = tr('Сүрә аңлатмасы йөкләнә…', 'Загружается пояснение к суре…');
     try {
-      const response = await fetch(`${file}?v=20261112ru4`);
+      const bundledText = isRussianLesson && window.TAFSIR30_RU_TEXT?.[current.slug];
+      if (bundledText) { renderTafsir(bundledText, host); return; }
+      const response = await fetch(`${file}?v=ru30-20261209`);
       if (!response.ok) throw new Error('tafsir_unavailable');
       renderTafsir(await response.text(), host);
     } catch {
