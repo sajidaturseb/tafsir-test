@@ -163,7 +163,7 @@
   const resultsEndpoint = 'https://kxwhwmxzmtvueksyayvz.supabase.co/functions/v1/submit-tafsir-quiz';
 
   const $ = id => document.getElementById(id);
-  if (!document.body.dataset.sura || russianSurahs.has(document.body.dataset.sura)) {
+  if ((!document.body.dataset.sura || russianSurahs.has(document.body.dataset.sura)) && !document.getElementById('languageTt')) {
     const nav = document.createElement('nav');
     nav.setAttribute('aria-label', 'Язык урока');
     nav.style.cssText = 'display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px;background:#fff8e8;border:1px solid #e4cb91;border-radius:12px;margin:12px auto;max-width:1180px';
@@ -172,6 +172,7 @@
       const url = new URL(location.href);
       if (lang === 'ru') url.searchParams.set('lang', 'ru'); else url.searchParams.delete('lang');
       link.href = url.toString();
+      link.id = lang === 'ru' ? 'languageRu' : 'languageTt';
       link.textContent = label;
       link.style.cssText = 'display:inline-block;padding:8px 16px;border-radius:9px;color:#17332d;font-weight:800;text-decoration:none;background:' + ((lang === 'ru') === isRussianLesson ? '#edc768' : 'white');
       if ((lang === 'ru') === isRussianLesson) link.setAttribute('aria-current', 'page');
@@ -233,7 +234,7 @@
   function renderHome() {
     const list = document.querySelector('.surah-list');
     list.innerHTML = surahs.map(item => `
-      <a class="surah-card" href="surah-${encodeURIComponent(item.slug)}.html${isRussianLesson && russianSurahs.has(item.slug) ? '?lang=ru' : ''}">
+      <a class="surah-card" href="${isRussianLesson && russianSurahs.has(item.slug) ? `index.html?sura=${encodeURIComponent(item.slug)}&lang=ru` : `surah-${encodeURIComponent(item.slug)}.html`}">
         <span class="num">${item.lessonLabel || item.order}</span>
         <span><strong>${item.title}</strong><span>${item.subtitle}</span></span>
         <span class="go">${tr('Ачарга', 'Открыть')}</span>
@@ -313,7 +314,8 @@
   }
 
   function lessonUrl() {
-    const url = new URL(`surah-${encodeURIComponent($('teacherSurah').value)}.html`, document.baseURI);
+    const url = new URL(isRussianLesson && russianSurahs.has($('teacherSurah').value) ? 'index.html' : `surah-${encodeURIComponent($('teacherSurah').value)}.html`, document.baseURI);
+    if (isRussianLesson && russianSurahs.has($('teacherSurah').value)) url.searchParams.set('sura', $('teacherSurah').value);
     const group = $('teacherGroup').value.trim();
     if (group) url.searchParams.set('group', group);
     if (isRussianLesson && russianSurahs.has($('teacherSurah').value)) url.searchParams.set('lang', 'ru');
@@ -573,3 +575,77 @@
   else show('home');
 })();
 
+
+(() => {
+  const tt = document.getElementById('languageTt');
+  const ru = document.getElementById('languageRu');
+  if (!tt || !ru) return;
+  const urlTt = new URL(location.href);
+  urlTt.searchParams.delete('lang');
+  const urlRu = new URL(location.href);
+  urlRu.searchParams.set('lang', 'ru');
+  tt.href = urlTt.toString();
+  ru.href = urlRu.toString();
+  const russian = new URLSearchParams(location.search).get('lang') === 'ru';
+  (russian ? ru : tt).setAttribute('aria-current', 'page');
+  if (!russian) return;
+  document.documentElement.lang = 'ru';
+  const set = (selector, value) => {
+    const el = document.querySelector(selector);
+    if (el) el.textContent = value;
+  };
+  const label = (selector, value) => {
+    const el = document.querySelector(selector);
+    if (el && el.firstChild?.nodeType === Node.TEXT_NODE) el.firstChild.textContent = value;
+  };
+  set('.brand strong', 'Уроки тафсира');
+  set('.brand small', '29-й и 30-й джузы и «Аль-Фатиха»');
+  set('#home .eyebrow', 'Закрепляем знания по тафсиру');
+  set('#home h1', 'Уроки по сурам');
+  set('#home .lead', 'Прочитайте пояснение к суре, повторите его по вопросам, затем пройдите тест и напишите свой ответ.');
+  set('#home .teacher .eyebrow', 'Для преподавателя');
+  set('#home .teacher h2', 'Ссылка на урок');
+  set('#home .teacher > p:nth-of-type(2)', 'Выберите суру и группу, затем отправьте ученику готовую ссылку.');
+  label('#home .teacher label.field:nth-of-type(1)', 'Сура');
+  label('#home .teacher label.field:nth-of-type(2)', 'Группа');
+  set('#copyLinkBtn', 'Скопировать ссылку');
+  set('#home .teacher > p:last-child a', 'Журнал результатов →');
+  set('#intro .eyebrow', 'Знакомство с уроком');
+  document.getElementById('tafsirText')?.setAttribute('aria-label', 'Смысл и пояснение суры');
+  set('#review .eyebrow span:first-child', 'Повторение по вопросам');
+  set('#review .think', 'Сначала подумайте над ответом сами. Затем сравните его с пояснением.');
+  set('#reviewAnswer strong', 'Ответ');
+  set('#showAnswerBtn', 'Показать ответ');
+  set('#identity .eyebrow', 'Данные ученика');
+  set('#identity h1', 'Кто проходит тест?');
+  set('#identity .lead', 'Напишите имя и фамилию и выберите группу, чтобы результат был записан правильно.');
+  label('#identity .identity-grid label.field:first-child', 'Имя и фамилия');
+  label('#identity .identity-grid label.field:nth-child(2)', 'Группа');
+  document.getElementById('studentName')?.setAttribute('placeholder', 'Имя и фамилия');
+  set('#identity .hint', 'Тест начнётся после ввода имени и выбора группы.');
+  set('#startTestBtn', 'Начать тест');
+  set('#quiz .open-note', 'Напишите ответ своими словами.');
+  set('#nextQuizBtn', 'Проверить');
+  set('#result .eyebrow', 'Урок завершён');
+  set('#result h1', 'Машааллах, вы завершили урок!');
+  set('#result .score-card:nth-child(1) span', 'Правильных ответов');
+  set('#result .score-card:nth-child(2) span', 'Ошибок');
+  set('#result .score-card:nth-child(3) span', 'Открытый ответ дан');
+  set('#result .done-card strong', 'Открытый ответ');
+  const step = document.querySelector('#result .action-step:not(#sendInstruction)');
+  if (step) {
+    const strong = document.createElement('strong');
+    strong.textContent = 'Практический шаг:';
+    step.replaceChildren(strong, document.createTextNode(' Выберите одно доброе дело, о котором напоминает эта сура, и постарайтесь совершить его.'));
+  }
+  set('#result .hint', 'Работа по этой суре завершена. Автоматического перехода к другой суре нет.');
+  set('#sendResultBtn', 'Отправить ещё раз');
+  set('#retryBtn', 'Пройти ещё раз');
+  document.getElementById('teacherLink')?.setAttribute('aria-label', 'Готовая ссылка');
+  const description = document.querySelector('meta[name="description"]');
+  if (description) description.content = `${document.title}: смысл аятов, вопросы для повторения и тест на русском языке.`;
+  const socialTitle = document.querySelector('meta[property="og:title"]');
+  if (socialTitle) socialTitle.content = document.title;
+  const socialDescription = document.querySelector('meta[property="og:description"]');
+  if (socialDescription && description) socialDescription.content = description.content;
+})();
