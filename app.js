@@ -2,6 +2,15 @@
   'use strict';
 
   const russianSurahs = new Set(['fatiha', 'nas', 'falaq', 'ikhlas', 'masad', 'nasr', 'kafirun', 'kawthar', 'maun', 'quraysh', 'fil', 'humaza', 'asr', 'takathur', 'qaria', 'adiyat', 'zalzala', 'bayyina', 'qadr', 'alaq', 'tin', 'sharh', 'duha', 'layl', 'shams', 'balad', 'fajr', 'ghashiya', 'ala', 'tariq', 'buruj', 'inshiqaq', 'mutaffifin', 'infitar', 'takwir', 'abasa', 'naziat', 'naba']);
+  const directSura = document.body.dataset.sura;
+  if (directSura && russianSurahs.has(directSura) && new URLSearchParams(location.search).get('lang') === 'ru') {
+    const fullLesson = new URL('index.html', location.href);
+    fullLesson.search = location.search;
+    fullLesson.searchParams.set('sura', directSura);
+    location.replace(fullLesson.href);
+    return;
+  }
+
   const isRussianLesson = (!document.body.dataset.sura || russianSurahs.has(document.body.dataset.sura)) && new URLSearchParams(location.search).get('lang') === 'ru';
   const tr = (tt, ru) => isRussianLesson ? ru : tt;
   const surahs = Array.isArray(window.SURAH_DATA)
